@@ -1,69 +1,35 @@
-# ESP32 on WSL
+# USB/IP on WSL2
 
-Instructions on how to set up ESP32 toolchain using WSL2 and Windows. 
+>This work is based on [`lure23/ESP32-WSL`](https://github.com/lure23/ESP32-WSL)
 
->If you rather work on Mac, see the very similar sister repo [ESP32 on Mac](https://github.com/lure23/ESP32-Mac).
-
-
-## Aim ⛳️
-
-- Minimal software installs on the host (Windows)
-- Ability to flash the device from within WSL
-
-### Comparison with existing instructions
-
-- [Getting started with the ESP-IDF running under WSL2](https://andres.world/getting-started-with-the-esp-idf-running-under-wsl2.html) (blog, Jul 2021)
-
-	Does flashing on the Windows side, which means installing tools on the host (e.g. Python). We only need device drivers and `usbipd-win` on Windows side.
-
-
-## Requirements
-
-- Windows 10
-- WSL2 installed
-
-The instructions have been tested on following boards:
-
-- [ESP32-C3-DevKitC-02](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/hw-reference/esp32c3/user-guide-devkitc-02.html)
-
-
->Note: The repo covers RISC V based development kits, only. If you have an Xtensa based chip and are willing to keep supporting this repo (test against such boards), let the author know. :)
-
-<sub>The instructions likely work for Windows 11 as well, but the author is not in a position to confirm this.</sub>
-
-<!-- 
-Developed on:
-- Windows 10 Home
-   - CP210x universal Windows driver (11.3.0)
-- usbipd-win v. 4.2.0; direct install
-- WSL version 2.1.5.0 (> wsl --version); Ubuntu 22.04.4 LTS
--->
-
-
-## Warning!!
-
-When plugging the ESP32-C3-DevKitC-02 development board for the first time, <font color=aqua>**BEWARE OF THE STRONG LED LIGHT!!**</font> The author used a tape on top, until he reflashed the device. 😎🩹
-
-
-## Steps: set up USB-IP bridging
+Instructions on how to set up USB connection for a WSL2 instance. 
 
 By bridging the USB device from your host (Windows) computer to the client (WSL), we are able to do all the development actions within the Linux side of things.
 
 
-### Install CP210x bridge driver
+## Requirements
 
-Most ESP32 development boards use a Silicon Labs USB-to-UART chip, to allow communicating with the development board. A device driver for this chip needs to be installed on the *host* side - otherwise you won't be able to communicate with the board.
+- Windows 10/11
+- WSL2 installed
 
-As per [Getting started with the ESP-IDF running under WSL2](https://andres.world/getting-started-with-the-esp-idf-running-under-wsl2.html) (blog, Jul 2021):
+The instructions have been tested on following devices:
 
-- Visit Silicon Labs > Developers > [CP210x USB to UART Bridge VCP Drivers](https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers) 
-   - Download the latest `CP210x Universal Windows Driver` (11.3.0 at the time of writing)
-   - unzip and follow the instructions
+- [ESP32-C6-DevKitM-01](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitm-1/user_guide.html)
+- [ESP32-C3-DevKitC-02](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitc-02/user_guide.html)
 
->After installation, you should be able to see device information in the Device Manager:
->
->![](.images/win-devmgr.png)
+<!-- #hidden; changes soon?
+<sub>The instructions likely work for Windows 11 as well, but the author is not in a position to confirm this.</sub>
+-->
 
+<!-- 
+Developed on:
+- Windows 10 Home
+- usbipd-win v. 4.2.0; direct install
+- WSL version 2.5.10. (> wsl --version); Ubuntu 24.04.3 LTS
+-->
+
+
+## Steps
 
 ### Update WSL
 
@@ -81,7 +47,7 @@ Without this, the USB stick wouldn’t have the right access rights (group `dial
 
 - Follow [this advice](https://askubuntu.com/questions/1408365/wsl-how-do-i-set-the-group-for-a-tty-device) (Ask Ubuntu, Jan 2023):
 
-   - Within WSL, create a file called `/etc/wsl.conf`
+   - Within WSL, create a file..
 
       ```
       $ sudo nano /etc/wsl.conf
@@ -101,7 +67,7 @@ Without this, the USB stick wouldn’t have the right access rights (group `dial
 
 ### Install `usbipd-win`
 
-Read the instructions at the [project website](https://github.com/dorssel/usbipd-win) (GitHub).
+Read the instructions at the [usbipd-win website](https://github.com/dorssel/usbipd-win) (GitHub).
 
 With the `usbipd` service installed, we can grab the development board on the Windows side.
 
@@ -130,8 +96,6 @@ With the `usbipd` service installed, we can grab the development board on the Wi
 
    Whereas `bind` are persisted over restarts, you will need to repeat the `usbipd attach` command every time you restart your computer.
 
-   >Note: Not sure if this is true any longer, with `usbipd` v.4.2.0. There may be ways to keep the attaching automatic. Please send a PR.
-
 - The device should now be seen under WSL:
 
    ```
@@ -148,154 +112,36 @@ With the `usbipd` service installed, we can grab the development board on the Wi
    ```
    $ sudo usermod -a -G dialout $USER
    ```
-   
-   Fine? The rest of the steps will take place on the WSL side. We'll install ESP-IDF development tools and flash a sample program to your device.
 
 
-## Steps: Set up ESP-IDF
+## Testing
 
-Follow the instructions on [Standard Toolchain Setup for Linux and macOS](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/get-started/linux-macos-setup.html) (Espressif docs):
-
-- Install the pre-requisites:
-
-   ```
-   $ sudo apt-get install git wget flex bison gperf python3 python3-pip python3-venv cmake ninja-build ccache libffi-dev libssl-dev dfu-util libusb-1.0-0
-   ```
-
-- Create an installation folder
-
-   >Note: Espressif advocates installing to `~/esp/esp-idf` but the author preferred `~/bin/esp-idf`. Pick your own way, but be consistent.
-   >
-   >Important: The `esp-idf` is a shallow copy git repo, and the way to do updates is simply to **re-install it from `git clone`.**
-
-   ```
-   $ mkdir -p ~/bin		# or ~/esp
-   $ cd ~/bin
-   $ git clone --depth 1 --recursive https://github.com/espressif/esp-idf.git
-	```
-
-   This downloads the current ESP-IDF sources into the `esp-idf` folder.
-   
-   >Note: Adding `--depth 1` is by this author. Reduces your disk use slightly, though it doesn't cover sub-repos.
-
-   ```
-   $ cd esp-idf
-   $ ./install.sh esp32c3
-   ```
-   
-   Here, you'll add the kinds of development board support that you need / have access to.
-
-   ```
-   $ . ./export.sh
-   ```
-
-   Adds environment variables to your current shell, so `idf.py` (the build command) can be used.
-	
-	>Hint: You'll need to rerun this every time a new shell is being used, so might be useful to make an alias for it.
-	>
-	>The author has: `alias idf-init=". ~/bin/esp-idf/export.sh`` in `~/.bashrc`.
-
-   Done!  
-   
-   ```
-   $ cd   # get out of ~/bin
-   ```	
-
-## Sample project
-
-Note: Remember that you have the ESP-IDF environment variables set up (as mentioned earlier):
+Within WSL, a device attached to the USB port, and `usbipd attach —-wsl —-busid ...` performed, as shown above:
 
 ```
-$ . ~/bin/esp-idf/export.sh
+$ lsusb
 ```
-
----
-
-Pick a folder where you'd have a sample project. Let's say `~/my`.
-
-```
-$ install -d my
-$ cd my
-```
-
-Copy a sample project to this folder
-
-```
-$ cp -r $IDF_PATH/examples/get-started/hello_world hello
-```
-
-```
-$ cd hello
-```
-
->Optional: Change something in the sources, eg. "Hello world" to - say - "Hello ESP32". `nano main/hello_world_main.c`
-
-```
-$ idf.py set-target esp32c3
-```
-
-This (likely??) is a one-time command, to instruct ESP-IDF which board we are targeting.
-
->Optional: You can try `idf.py menuconfig` that allows all kinds of project settings to be changed. We are good with the defaults.
-
-
-### Build and flash
-
-```
-$ idf.py build
-```
-
-This builds the files `build/hello_world.*`:
-
-```
--rw-rw-r--  1 ubuntu ubuntu  184240 Dec 30 19:08 hello_world.bin
--rwxrwxr-x  1 ubuntu ubuntu 3776388 Dec 30 19:08 hello_world.elf
--rw-rw-r--  1 ubuntu ubuntu 3060919 Dec 30 19:08 hello_world.map
-```
-
->Note: The files look rather big, but this is a debug build.
-
-```
-$ idf.py flash
-```
-
-![](.images/flash1.png)
-![](.images/flash2.png)
-
-This command guesses the `/dev/ttyUSB0` target correctly, and writes the program to the device.
-
-Now, how to know anything really happened??
-
-```
-$ idf.py monitor
-```
-
-![](.images/monitor1.png)
-![](.images/monitor2.png)
-
-We can spot the "Hello, ESP32!" among the output. Great!!!
-
-
->NOTE: Ctrl-C does not break you away from the `idf.py monitor`. The break key is `Ctrl-]` <sub>[source](https://espressif-docs.readthedocs-hosted.com/projects/esp-idf/en/v3.3.5/get-started/idf-monitor.html)</sub> but ON A Swedish/Finnish KEYBOARD that’s `Ctrl-¨` (the key for `^¨~`).
->
->|locale|break key|
->|---|---|
->|en|`Ctrl-]`|
->|se/fi|`Ctrl-¨`|
->||*contribute your locale*|
-
-
-## Outcome
-
-We have set up the development tools fully within WSL. On the Windows side, we needed to install one device driver and the `usbipd` server.
-
-All further work would happen solely within your WSL environment. You can install IDE's that support WSL "remote development", or just develop with the tools we already went through.
-
-Make great things!
-
 
 ## Appendix
 
+### About the device drivers
+
+Read ["Unnecessary to install drivers on host side"](https://github.com/lure23/ESP32-WSL/issues/3#issue-2554811144) by `@david-schoe` (Sep'24).
+
+<!-- Backup here:
+
+Installing drivers on the host side is unnecessary as all driver actions take place on the wsl side. The portion of this project which states to start systemd at boot is the only reason this works... that is, systemd fires up udev daemon, which handles the necessary driver installation at runtime for the wsl side. Specifically, when the usb device is (virtually) "plugged in" by using "usbipd attach -w -b " udev will get the necessary driver. In your case, it is fetching the necessary cp210x driver and then initializing the virtual usb port to be driven by the cp210x driver. In my case, it is fetching the necessary ch341 driver and then initializing the virtual usb port to be driven by the ch341 driver.
+
+In a nutshell, my setup arranges the binary flash data being "written" to the esp32 to first be converted to serial input, (handled by the ch341 driver), then sends this data to be packaged with tcp/ip protocol, then sends this data to the host; from there the host will unpackage the tcp/ip layer, and then route the serial data down to the usb device. That is, no driving occurs on the host side.
+
+The reason I learned all of this was in large part because of the portion of your readme which (inaccurately) states that i should install the cp210x driver on the host side.
+
+My proposol is that you remove the driver installation portion of your code, and make a note of systemd handling all driver configurations...
+
+Let me know your thoughts on the matter :)
+-->
+
+<!--
 ### Uninstalling the device driver
 
 The Release Notes of the CP210x driver have this to say:
@@ -311,13 +157,12 @@ UNINSTALLING
 5. Follow the instructions
 ```
 
-### Updating ESP-IDF
+- [ ] If one uninstalls the driver (in Windows), do things still work?
+- [ ] Do the above instructions actually install anything, on host side?
+-->
 
-Since it's a git clone, you can `git pull`.
-
-However, Espressif recomments to "clear `~/esp/esp-idf` and clone again”.
-
-
+<!--
 ## References
 
 - [WSL: how do I set the group for a tty device](https://askubuntu.com/questions/1408365/wsl-how-do-i-set-the-group-for-a-tty-device) (SO; May 2022)
+-->
