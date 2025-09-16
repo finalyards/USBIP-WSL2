@@ -9,7 +9,7 @@ By bridging the USB device from your host (Windows) computer to the client (WSL)
 
 ## Requirements
 
-- Windows 10/11
+- Windows 10 or 11
 - WSL2 installed
 
 The instructions have been tested on following devices:
@@ -25,7 +25,7 @@ The instructions have been tested on following devices:
 Developed on:
 - Windows 10 Home
 - usbipd-win v. 4.2.0; direct install
-- WSL version 2.5.10. (> wsl --version); Ubuntu 24.04.3 LTS
+- WSL version 2.6.1 (> wsl --version); Ubuntu 24.04.3 LTS
 -->
 
 
@@ -86,6 +86,8 @@ With the `usbipd` service installed, we can grab the development board on the Wi
    > usbipd bind -b 3-1
    ```
 
+   Have the WSL window open, so Windows `usbipd` can attach a device to it.
+
    Taking the particular device (see bus id, above) to use, for attaching to a client.
    
    ```
@@ -94,33 +96,30 @@ With the `usbipd` service installed, we can grab the development board on the Wi
 
    ![](.images/usbipd-attach.png)
 
+   >[!HINT]
+   >If you get the error `"usbipd: error: Loading vhci_hcd failed."`, do this within WSL: `sudo modprobe vhci-hcd`.
+
    Whereas `bind` are persisted over restarts, you will need to repeat the `usbipd attach` command every time you restart your computer.
 
 - The device should now be seen under WSL:
 
    ```
-   $ ls -al dev/tty*
+   $ lsusb
    ...
-   crw-rw---- 1 root dialout 188, 0 Dec 29 18:09 /dev/ttyUSB0
+   Bus 001 Device 002: ID 303a:1001 Espressif USB JTAG/serial debug unit
    ...
    ```
 
-   Make note of the device name (it may be different for you), and ensure that group `dialout` has `rw` access to the device.
-   
    This is a good place to add yourself to the `dialout` group, so you don't need `sudo` to flash the device.
 
    ```
    $ sudo usermod -a -G dialout $USER
    ```
 
+   >[!NOTE]
+   >Not sure, whether this step is still necessary?
+   
 
-## Testing
-
-Within WSL, a device attached to the USB port, and `usbipd attach —-wsl —-busid ...` performed, as shown above:
-
-```
-$ lsusb
-```
 
 ## Appendix
 
@@ -156,13 +155,5 @@ UNINSTALLING
 4. Right click on the device and choose "uninstall"
 5. Follow the instructions
 ```
-
-- [ ] If one uninstalls the driver (in Windows), do things still work?
-- [ ] Do the above instructions actually install anything, on host side?
 -->
 
-<!--
-## References
-
-- [WSL: how do I set the group for a tty device](https://askubuntu.com/questions/1408365/wsl-how-do-i-set-the-group-for-a-tty-device) (SO; May 2022)
--->
