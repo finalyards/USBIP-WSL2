@@ -1,6 +1,8 @@
 # USB/IP on WSL2
 
+<!-- hidden
 >This work is based on [`lure23/ESP32-WSL`](https://github.com/lure23/ESP32-WSL)
+-->
 
 Instructions on how to set up USB connection for a WSL2 instance. 
 
@@ -24,8 +26,8 @@ The instructions have been tested on following devices:
 <!-- 
 Developed on:
 - Windows 10 Home
-- usbipd-win v. 4.2.0; direct install
-- WSL version 2.6.1 (> wsl --version); Ubuntu 24.04.3 LTS
+- usbipd 5.3.0; direct install (> usbipd --version)
+- WSL version 2.6.3 (> wsl --version)
 -->
 
 
@@ -119,7 +121,24 @@ With the `usbipd` service installed, we can grab the development board on the Wi
    >[!NOTE]
    >Not sure, whether this step is still necessary?
    
+   
+## Troubleshooting
 
+### Cannot see `ID 303a:1001 Espressif USB JTAG/serial debug unit`
+
+Devkits may have two USB ports: one for debugging (that's the one you want to use), another for an UART.
+
+Try the other port.
+
+<!--R Seems Espressif are consistent with port sides.
+
+||left|right|
+|---|---|---|
+|Espressif [ESP32-C6-DevKitC-1](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitc-1/user_guide.html#getting-started)|USB debug|USB UART|
+|Espressif [ESP32-C6-DevKitM-1](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitm-1/user_guide.html#getting-started)|USB debug|USB UART|
+
+<small>Directions with the cables facing you.</small>
+-->
 
 ## Appendix
 
